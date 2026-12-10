@@ -126,6 +126,52 @@
         { href: 'about.html',                             i18n: 'nav.about',          label: 'About',          svg: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>' }
     ];
 
+    // Head-unit WebView: the native shell hides the sidebar, so surface Alerts
+    // (notification log) and Diagnostics (About send-logs) as a fixed strip.
+    var EMBED_SCREEN_MENU = [
+        { href: 'notifications.html#log', i18n: 'tlview.filterAlerts', label: 'Alerts',
+            svg: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>' },
+        { href: 'about.html#diagSection', i18n: 'logs.section_title', label: 'Diagnostics',
+            svg: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>' }
+    ];
+
+    function embedScreenMenuActive(item) {
+        var base = activeBasename().replace(/\.html$/, '') + '.html';
+        var parts = item.href.split('#');
+        var dest = parts[0];
+        var hash = parts[1] || '';
+        if (base !== dest) return false;
+        var currentHash = (window.location.hash || '').replace(/^#/, '');
+        if (hash) return currentHash === hash;
+        return true;
+    }
+
+    function mountEmbedScreenMenu() {
+        if (!inCarApp() || !document.body) return;
+        if (document.querySelector('.od-embed-screen-menu')) return;
+        try { document.documentElement.style.setProperty('--od-embed-menu-h', '60px'); } catch (e) {}
+        var html = '';
+        for (var i = 0; i < EMBED_SCREEN_MENU.length; i++) {
+            var it = EMBED_SCREEN_MENU[i];
+            var on = embedScreenMenuActive(it);
+            html += '<a href="' + it.href + '" class="od-embed-screen-menu__item' + (on ? ' is-active' : '') + '"'
+                + (on ? ' aria-current="page"' : '')
+                + ' aria-label="' + it.label + '"'
+                + (it.i18n ? ' data-i18n-attr="aria-label:' + it.i18n + '"' : '') + '>'
+                + '<svg class="od-embed-screen-menu__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+                + it.svg + '</svg>'
+                + '<span' + (it.i18n ? ' data-i18n="' + it.i18n + '"' : '') + '>' + it.label + '</span>'
+                + '</a>';
+        }
+        var nav = document.createElement('nav');
+        nav.className = 'od-embed-screen-menu';
+        nav.setAttribute('aria-label', 'Alerts and diagnostics');
+        nav.innerHTML = html;
+        var main = document.querySelector('.main-content');
+        if (main) main.insertBefore(nav, main.firstChild);
+        else document.body.insertBefore(nav, document.body.firstChild);
+    }
+
     function activeBasename() {
         var path = window.location.pathname || '';
         var idx = path.lastIndexOf('/');
@@ -831,7 +877,8 @@
     // after this style when it is injected from <head>.
     function ensureUiStyle() {
         if (document.getElementById('odUiStyle')) return;
-        var R = 'html:not([data-android-embed="1"]) ', C = 'html[data-od-ui][data-android-embed="1"] ';
+        var R = 'html:not([data-android-embed="1"]) ', C = 'html[data-od-ui][data-android-embed="1"] ',
+            E = 'html[data-android-embed="1"] ';
         var s = document.createElement('style');
         s.id = 'odUiStyle';
         s.textContent = 'html[data-od-ui="simple"] [data-advanced]:not([data-od-reveal]){display:none!important}'
@@ -894,9 +941,22 @@
             + C + '.od-ui-strip{padding:0 58px}'
             + C + '.od-ui-strip>button::after{content:"";position:absolute;left:0;right:0;top:-2px;bottom:-18px}'
             // The stuck section tabs sit below that hit area.
-            + C + 'body.ot-tabs-on .bottom-tabs.is-inflow{top:48px}'
+            + C + 'body.ot-tabs-on .bottom-tabs.is-inflow{top:calc(48px + var(--od-embed-menu-h,60px))}'
             // So does the stuck Events filter row (its shell has an 8px top padding).
-            + C + '.events-sticky-shell{top:40px}';
+            + C + '.events-sticky-shell{top:calc(40px + var(--od-embed-menu-h,60px))}'
+            // Car embed shortcuts (Alerts + Diagnostics): fixed under the native app bar.
+            + E + '.od-embed-screen-menu{display:flex;align-items:stretch;position:fixed;top:var(--od-bar-h,0px);left:0;right:0;z-index:48;'
+            +   'padding:6px 16px;background:var(--bar);box-shadow:0 1px 0 var(--hairline)}'
+            + E + '.od-embed-screen-menu__item{display:flex;align-items:center;min-height:48px;padding:0 16px;border-radius:var(--radius-full);'
+            +   'color:var(--on-surface-variant);font-size:var(--fs-body);font-weight:600;text-decoration:none}'
+            + E + '.od-embed-screen-menu__item + .od-embed-screen-menu__item{margin-left:8px}'
+            + E + '[dir="rtl"] .od-embed-screen-menu__item + .od-embed-screen-menu__item{margin-left:0;margin-right:8px}'
+            + E + '.od-embed-screen-menu__icon{width:20px;height:20px;margin-right:8px;flex:none}'
+            + E + '[dir="rtl"] .od-embed-screen-menu__icon{margin-right:0;margin-left:8px}'
+            + E + '.od-embed-screen-menu__item.is-active{background:var(--secondary-container);color:var(--on-secondary-container)}'
+            + E + '.main-content{padding-top:calc(8px + var(--od-embed-menu-h,60px))!important}'
+            + 'html[data-od-ui][data-android-embed="1"] .od-embed-screen-menu{top:calc(var(--od-bar-h,0px) + 32px)}'
+            + E + 'body.ot-tabs-on .bottom-tabs.is-inflow{top:var(--od-embed-menu-h,60px)}';
         (document.head || document.documentElement).appendChild(s);
     }
 
@@ -1116,6 +1176,7 @@
         watchScrolled();
         ensureUiStyle();
         mountStrip();
+        mountEmbedScreenMenu();
         syncUi();
         // The car re-reads the flag on return from native Settings; a browser gets the menu switches.
         if (inCarApp()) window.addEventListener('overdrive:resume', syncUi);

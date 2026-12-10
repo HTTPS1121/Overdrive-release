@@ -234,6 +234,9 @@
             })(daemons[i]);
         }
         section.style.display = '';
+        if ((window.location.hash || '').replace(/^#/, '') === 'diagSection') {
+            try { section.scrollIntoView(true); } catch (e) { /* older WebViews */ }
+        }
     }
 
     function init() {

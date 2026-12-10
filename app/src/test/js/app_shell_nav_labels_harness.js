@@ -150,7 +150,12 @@ async function run() {
     const C = 'html[data-od-ui][data-android-embed="1"] ';
     assert.ok(car.style.textContent.includes(C + '.od-ui-strip{padding:0 58px}'));
     assert.ok(car.style.textContent.includes(C + '.od-ui-strip>button::after{content:"";position:absolute;left:0;right:0;top:-2px;bottom:-18px}'));
-    assert.ok(car.style.textContent.includes(C + 'body.ot-tabs-on .bottom-tabs.is-inflow{top:48px}'));
+    assert.ok(car.style.textContent.includes(C + 'body.ot-tabs-on .bottom-tabs.is-inflow{top:calc(48px + var(--od-embed-menu-h,60px))}'));
+    assert.ok(shell.indexOf('function mountEmbedScreenMenu') >= 0);
+    assert.ok(shell.indexOf("href: 'notifications.html#log'") >= 0);
+    assert.ok(shell.indexOf("i18n: 'tlview.filterAlerts'") >= 0);
+    assert.ok(shell.indexOf("href: 'about.html#diagSection'") >= 0);
+    assert.ok(shell.indexOf("i18n: 'logs.section_title'") >= 0);
     assert.ok(shell.includes("if (inCarApp()) window.addEventListener('overdrive:resume', syncUi);"));
     // A reply older than a save is dropped, a confirmed save no longer mutes later syncs (the car
     // re-reads on resume), and the car's native rail is told after each saved or applied change.
